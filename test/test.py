@@ -40,7 +40,9 @@ async def spi_slave(dut, clock, cs, mosi, miso):
         spi_log(dut, f"Read bit {str(mosi.value)}, buffer now {str(out_buff)}")
 
         await FallingEdge(clock)
-        miso.value = mosi.value
+        # Echo the bit sampled on the rising edge. Reading mosi here races with the
+        # master, which changes it on this edge (gate-level sims see either value).
+        miso.value = out_buff[bit_index]
 
     assert out_buff.value == 0xDEADBEAF, f"Expected 0xdeadbeaf, got {out_buff.value:#X}"
     spi_log(dut, "Received expected value: 0xdeadbeaf")
