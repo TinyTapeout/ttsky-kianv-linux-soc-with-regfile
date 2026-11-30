@@ -3,7 +3,7 @@ from cocotb.clock import Clock
 from cocotb.types import LogicArray
 from cocotb.triggers import ClockCycles
 from cocotbext.uart import UartSource, UartSink
-from cocotb.triggers import RisingEdge, FallingEdge, with_timeout
+from cocotb.triggers import RisingEdge, FallingEdge, Timer, with_timeout
 import logging
 
 logging.basicConfig(level=logging.DEBUG)
@@ -119,6 +119,9 @@ async def test_gpio(dut):
     # Wait for the test firmware to start
     await with_timeout(RisingEdge(dut.uo_out7), 5, "ms")
     for expected_val in [0x80, 0x00, 0x85, 0x12, 0x94, 0x17]:
+        # uo_out[7] toggles on every GPIO write, but in gate-level simulation the other
+        # bits can settle a few unit delays later: sample once they have settled.
+        await Timer(10, "ns")
         dut._log.info(
             f"GPIO Data: {dut.uo_out.value.to_unsigned():#X} (expected {expected_val:#X})"
         )
